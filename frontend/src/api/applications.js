@@ -1,11 +1,13 @@
 import client from './client'
 
-export function getApplications({ status, company, dateFrom, dateTo, page = 0, size = 20 } = {}) {
+export function getApplications({ status, company, q, dateFrom, dateTo, page = 0, size = 20, sortBy, sortDirection } = {}) {
   const params = { page, size }
   if (status) params.status = status
   if (company) params.company = company
+  if (q) params.q = q
   if (dateFrom) params.dateFrom = dateFrom
   if (dateTo) params.dateTo = dateTo
+  if (sortBy) params.sort = `${sortBy},${sortDirection || 'desc'}`
   return client.get('/applications', { params }).then((res) => res.data)
 }
 

@@ -36,7 +36,7 @@ public class JobApplication {
     @Column(name = "job_title", nullable = false)
     private String jobTitle;
 
-    @Column(name = "job_url")
+    @Column(name = "job_url", length = 2048)
     private String jobUrl;
 
     @Enumerated(EnumType.STRING)

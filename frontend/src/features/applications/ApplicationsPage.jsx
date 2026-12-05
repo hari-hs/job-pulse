@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   changeApplicationStatus,
   createApplication,
@@ -11,29 +11,37 @@ import ApplicationForm from './ApplicationForm'
 import ApplicationFilters from './ApplicationFilters'
 import PaginationControls from './PaginationControls'
 import StatusHistoryModal from './StatusHistoryModal'
+import RemindersModal from './RemindersModal'
 
-const EMPTY_FILTERS = { company: '', status: '', dateFrom: '', dateTo: '' }
+const EMPTY_FILTERS = { company: '', q: '', status: '', dateFrom: '', dateTo: '' }
 
 export default function ApplicationsPage() {
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(0)
+  const [sortBy, setSortBy] = useState('createdAt')
+  const [sortDirection, setSortDirection] = useState('desc')
   const [pageData, setPageData] = useState({ content: [], page: 0, totalPages: 0, totalElements: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
   const [editing, setEditing] = useState(null) // null | 'new' | application object
   const [viewingHistoryFor, setViewingHistoryFor] = useState(null) // null | application object
+  const [viewingRemindersFor, setViewingRemindersFor] = useState(null)
+  const requestVersion = useRef(0)
 
   const load = useCallback(async () => {
+    const version = ++requestVersion.current
     setLoading(true)
     setError('')
     try {
-      setPageData(await getApplications({ ...filters, page }))
+      const data = await getApplications({ ...filters, page, sortBy, sortDirection })
+      if (version === requestVersion.current) setPageData(data)
     } catch {
-      setError('Failed to load applications.')
+      if (version === requestVersion.current) setError('Failed to load applications.')
     } finally {
-      setLoading(false)
+      if (version === requestVersion.current) setLoading(false)
     }
-  }, [filters, page])
+  }, [filters, page, sortBy, sortDirection])
 
   useEffect(() => {
     load()
@@ -58,8 +66,20 @@ export default function ApplicationsPage() {
     if (!window.confirm('Delete this application?')) {
       return
     }
-    await deleteApplication(id)
-    await load()
+    setDeletingId(id)
+    setError('')
+    try {
+      await deleteApplication(id)
+      if (page > 0 && pageData.content.length === 1) {
+        setPage(page - 1)
+      } else {
+        await load()
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete application.')
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   async function handleStatusChange(app, newStatus) {
@@ -86,6 +106,26 @@ export default function ApplicationsPage() {
 
       <ApplicationFilters filters={filters} onChange={handleFiltersChange} />
 
+      <div className="sort-controls">
+        <label>
+          Sort by
+          <select value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0) }}>
+            <option value="createdAt">Date added</option>
+            <option value="appliedDate">Applied date</option>
+            <option value="companyName">Company</option>
+            <option value="jobTitle">Job title</option>
+            <option value="status">Status</option>
+          </select>
+        </label>
+        <label>
+          Order
+          <select value={sortDirection} onChange={(event) => { setSortDirection(event.target.value); setPage(0) }}>
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+        </label>
+      </div>
+
       {error && <p className="error">{error}</p>}
 
       {loading ? (
@@ -99,8 +139,10 @@ export default function ApplicationsPage() {
           applications={pageData.content}
           onEdit={setEditing}
           onDelete={handleDelete}
+          deletingId={deletingId}
           onStatusChange={handleStatusChange}
           onViewHistory={setViewingHistoryFor}
+          onViewReminders={setViewingRemindersFor}
         />
       )}
 
@@ -121,6 +163,10 @@ export default function ApplicationsPage() {
 
       {viewingHistoryFor && (
         <StatusHistoryModal application={viewingHistoryFor} onClose={() => setViewingHistoryFor(null)} />
+      )}
+
+      {viewingRemindersFor && (
+        <RemindersModal application={viewingRemindersFor} onClose={() => setViewingRemindersFor(null)} />
       )}
     </>
   )

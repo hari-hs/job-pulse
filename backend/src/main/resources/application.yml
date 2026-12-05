@@ -23,7 +23,9 @@ jobpulse:
 
 reminder:
   scheduler:
-    fixed-delay-ms: ${REMINDER_SCHEDULER_FIXED_DELAY_MS:300000} # 5 minutes, per DESIGN.md §9
+    processing-timeout-ms: ${REMINDER_PROCESSING_TIMEOUT_MS:900000}
+    max-attempts: ${REMINDER_MAX_ATTEMPTS:3}
+    fixed-delay-ms: ${REMINDER_SCHEDULER_FIXED_DELAY_MS:300000}
 
 jwt:
   # Dev-only default. Never use this value outside local development —
@@ -38,4 +40,4 @@ management:
         include: health,info
   endpoint:
     health:
-      show-details: always
+      show-details: never

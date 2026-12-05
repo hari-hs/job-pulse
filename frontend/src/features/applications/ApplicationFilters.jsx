@@ -17,6 +17,15 @@ export default function ApplicationFilters({ filters, onChange }) {
         />
       </label>
       <label className="filter-field">
+        Search all fields
+        <input
+          type="search"
+          placeholder="Company, role, or notes…"
+          value={filters.q}
+          onChange={(e) => update('q', e.target.value)}
+        />
+      </label>
+      <label className="filter-field">
         Status
         <select value={filters.status} onChange={(e) => update('status', e.target.value)}>
           <option value="">All</option>
@@ -38,7 +47,7 @@ export default function ApplicationFilters({ filters, onChange }) {
       <button
         type="button"
         className="link-button filter-clear"
-        onClick={() => onChange({ company: '', status: '', dateFrom: '', dateTo: '' })}
+        onClick={() => onChange({ ...filters, company: '', q: '', status: '', dateFrom: '', dateTo: '' })}
       >
         Clear filters
       </button>

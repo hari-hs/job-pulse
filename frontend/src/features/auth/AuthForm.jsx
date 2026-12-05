@@ -13,6 +13,10 @@ export default function AuthForm() {
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
+    if (mode === 'register' && new TextEncoder().encode(password).length > 72) {
+      setError('Password must be no more than 72 UTF-8 bytes.')
+      return
+    }
     setSubmitting(true)
     try {
       if (mode === 'login') {

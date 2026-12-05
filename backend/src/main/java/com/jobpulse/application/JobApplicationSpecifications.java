@@ -3,6 +3,7 @@ package com.jobpulse.application;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 /**
  * Building blocks for the filtered GET /api/applications query (M7). Each
@@ -26,6 +27,20 @@ public final class JobApplicationSpecifications {
     /** Case-insensitive substring match -- "search," not exact filter. */
     public static Specification<JobApplication> companyContains(String company) {
         return (root, query, cb) -> cb.like(cb.lower(root.get("companyName")), "%" + company.toLowerCase() + "%");
+    }
+
+    /** Case-insensitive substring search across the application's main text fields. */
+    public static Specification<JobApplication> textSearch(String query) {
+        String escaped = query.toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        String pattern = "%" + escaped + "%";
+        return (root, criteriaQuery, cb) -> cb.or(
+                cb.like(cb.lower(root.get("companyName")), pattern, '\\'),
+                cb.like(cb.lower(root.get("jobTitle")), pattern, '\\'),
+                cb.like(cb.lower(root.get("notes")), pattern, '\\')
+        );
     }
 
     public static Specification<JobApplication> appliedOnOrAfter(LocalDate date) {

@@ -1,9 +1,10 @@
 import { APPLICATION_STATUSES, formatStatus } from './constants'
 
-export default function ApplicationList({ applications, onEdit, onDelete, onStatusChange, onViewHistory }) {
+export default function ApplicationList({ applications, onEdit, onDelete, onStatusChange, onViewHistory, onViewReminders, deletingId }) {
   return (
-    <table className="application-table">
-      <thead>
+    <div className="table-scroll" role="region" aria-label="Job applications" tabIndex="0">
+      <table className="application-table">
+        <thead>
         <tr>
           <th>Company</th>
           <th>Role</th>
@@ -12,8 +13,8 @@ export default function ApplicationList({ applications, onEdit, onDelete, onStat
           <th>Location</th>
           <th></th>
         </tr>
-      </thead>
-      <tbody>
+        </thead>
+        <tbody>
         {applications.map((app) => (
           <tr key={app.id}>
             <td>{app.companyName}</td>
@@ -37,16 +38,20 @@ export default function ApplicationList({ applications, onEdit, onDelete, onStat
               <button type="button" onClick={() => onViewHistory(app)}>
                 History
               </button>
+              <button type="button" onClick={() => onViewReminders(app)}>
+                Reminders
+              </button>
               <button type="button" onClick={() => onEdit(app)}>
                 Edit
               </button>
-              <button type="button" className="danger" onClick={() => onDelete(app.id)}>
-                Delete
+              <button type="button" className="danger" disabled={deletingId === app.id} onClick={() => onDelete(app.id)}>
+                {deletingId === app.id ? 'Deleting…' : 'Delete'}
               </button>
             </td>
           </tr>
         ))}
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+    </div>
   )
 }

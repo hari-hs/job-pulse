@@ -22,26 +22,41 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
      * without triggering a lazy-load outside an open session.
      */
     @Query("SELECT r FROM Reminder r JOIN FETCH r.application a JOIN FETCH a.user "
-            + "WHERE r.status = com.jobpulse.reminder.ReminderStatus.PENDING AND r.remindAt <= :now "
+            + "WHERE r.remindAt <= :now AND (r.status = com.jobpulse.reminder.ReminderStatus.PENDING "
+            + "OR (r.status = com.jobpulse.reminder.ReminderStatus.PROCESSING AND r.processingStartedAt <= :staleBefore "
+            + "AND r.attemptCount < :maxAttempts)) "
             + "ORDER BY r.remindAt ASC")
-    List<Reminder> findDueForSending(@Param("now") Instant now);
+    List<Reminder> findDueForSending(@Param("now") Instant now, @Param("staleBefore") Instant staleBefore,
+                                     @Param("maxAttempts") int maxAttempts);
+
+    @Modifying
+    @Query("UPDATE Reminder r SET r.status = com.jobpulse.reminder.ReminderStatus.FAILED, r.processingStartedAt = null "
+            + "WHERE r.status = com.jobpulse.reminder.ReminderStatus.PROCESSING "
+            + "AND r.processingStartedAt <= :staleBefore AND r.attemptCount >= :maxAttempts")
+    int failExhaustedStale(@Param("staleBefore") Instant staleBefore, @Param("maxAttempts") int maxAttempts);
 
     /**
-     * The idempotency-critical step: atomically flips PENDING -> PROCESSING
-     * for exactly one row, and only if it's still PENDING. Returns the
-     * number of rows updated (0 or 1) -- 0 means something else (an
-     * overlapping run) already claimed it first, and the caller must skip it.
+     * Atomically claims a due reminder or reclaims one whose processing lease
+     * expired. Returns 1 when this caller claims it, or 0 when it is no longer
+     * eligible for processing.
      */
     @Modifying
-    @Query("UPDATE Reminder r SET r.status = com.jobpulse.reminder.ReminderStatus.PROCESSING "
-            + "WHERE r.id = :id AND r.status = com.jobpulse.reminder.ReminderStatus.PENDING")
-    int claim(@Param("id") Long id);
+    @Query("UPDATE Reminder r SET r.status = com.jobpulse.reminder.ReminderStatus.PROCESSING, "
+            + "r.processingStartedAt = :now, r.attemptCount = r.attemptCount + 1 "
+            + "WHERE r.id = :id AND r.remindAt <= :now AND (r.status = com.jobpulse.reminder.ReminderStatus.PENDING "
+            + "OR (r.status = com.jobpulse.reminder.ReminderStatus.PROCESSING AND r.processingStartedAt <= :staleBefore)) "
+            + "AND r.attemptCount < :maxAttempts")
+    int claim(@Param("id") Long id, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore,
+              @Param("maxAttempts") int maxAttempts);
 
     @Modifying
-    @Query("UPDATE Reminder r SET r.status = com.jobpulse.reminder.ReminderStatus.SENT, r.sentAt = :sentAt WHERE r.id = :id")
+    @Query("UPDATE Reminder r SET r.status = com.jobpulse.reminder.ReminderStatus.SENT, r.sentAt = :sentAt, "
+            + "r.processingStartedAt = null WHERE r.id = :id AND r.status = com.jobpulse.reminder.ReminderStatus.PROCESSING")
     void markSent(@Param("id") Long id, @Param("sentAt") Instant sentAt);
 
     @Modifying
-    @Query("UPDATE Reminder r SET r.status = com.jobpulse.reminder.ReminderStatus.FAILED WHERE r.id = :id")
-    void markFailed(@Param("id") Long id);
+    @Query("UPDATE Reminder r SET r.status = CASE WHEN r.attemptCount >= :maxAttempts "
+            + "THEN com.jobpulse.reminder.ReminderStatus.FAILED ELSE com.jobpulse.reminder.ReminderStatus.PENDING END, "
+            + "r.processingStartedAt = null WHERE r.id = :id AND r.status = com.jobpulse.reminder.ReminderStatus.PROCESSING")
+    int markFailed(@Param("id") Long id, @Param("maxAttempts") int maxAttempts);
 }

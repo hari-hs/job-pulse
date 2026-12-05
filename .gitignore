@@ -3,7 +3,14 @@
 
 # Environment / secrets
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
 
 # IDE
 .idea/
