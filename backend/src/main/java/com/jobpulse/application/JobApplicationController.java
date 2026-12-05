@@ -43,11 +43,12 @@ public class JobApplicationController {
             @AuthenticationPrincipal UserDetails principal,
             @RequestParam(required = false) ApplicationStatus status,
             @RequestParam(required = false) String company,
+            @RequestParam(required = false, name = "q") String query,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return jobApplicationService.search(principal.getUsername(), status, company, dateFrom, dateTo, pageable);
+        return jobApplicationService.search(principal.getUsername(), status, company, query, dateFrom, dateTo, pageable);
     }
 
     @PostMapping

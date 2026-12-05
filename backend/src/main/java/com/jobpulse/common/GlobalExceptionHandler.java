@@ -52,6 +52,11 @@ public class GlobalExceptionHandler {
                 "%s: invalid value %s".formatted(ex.getName(), ex.getValue())));
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(ex.getMessage()));
+    }
+
     /** A ?sort= field that doesn't exist on the entity being queried. */
     @ExceptionHandler(PropertyReferenceException.class)
     public ResponseEntity<ErrorResponse> handleInvalidSortField(PropertyReferenceException ex) {

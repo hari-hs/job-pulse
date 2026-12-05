@@ -8,6 +8,7 @@ import com.jobpulse.reminder.dto.ReminderResponse;
 import com.jobpulse.user.User;
 import com.jobpulse.user.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -19,15 +20,21 @@ public class ReminderService {
     private final ReminderRepository reminderRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final UserRepository userRepository;
+    private final long processingTimeoutMs;
+    private final int maxAttempts;
 
     public ReminderService(
             ReminderRepository reminderRepository,
             JobApplicationRepository jobApplicationRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            @Value("${reminder.scheduler.processing-timeout-ms:900000}") long processingTimeoutMs,
+            @Value("${reminder.scheduler.max-attempts:3}") int maxAttempts
     ) {
         this.reminderRepository = reminderRepository;
         this.jobApplicationRepository = jobApplicationRepository;
         this.userRepository = userRepository;
+        this.processingTimeoutMs = processingTimeoutMs;
+        this.maxAttempts = maxAttempts;
     }
 
     public List<ReminderResponse> listForApplication(String email, Long applicationId) {
@@ -57,14 +64,19 @@ public class ReminderService {
     }
 
     /** Reminders due now, with their application/user already loaded -- for the scheduler only, not exposed via HTTP. */
+    @Transactional
     public List<Reminder> findDueForSending() {
-        return reminderRepository.findDueForSending(Instant.now());
+        Instant now = Instant.now();
+        Instant staleBefore = now.minusMillis(processingTimeoutMs);
+        reminderRepository.failExhaustedStale(staleBefore, maxAttempts);
+        return reminderRepository.findDueForSending(now, staleBefore, maxAttempts);
     }
 
-    /** Attempts to claim a due reminder. False means another run already claimed it -- not an error, just skip it. */
+    /** Attempts to claim due or lease-expired work. False means it is no longer claimable. */
     @Transactional
     public boolean claim(Long reminderId) {
-        return reminderRepository.claim(reminderId) == 1;
+        Instant now = Instant.now();
+        return reminderRepository.claim(reminderId, now, now.minusMillis(processingTimeoutMs), maxAttempts) == 1;
     }
 
     @Transactional
@@ -72,9 +84,10 @@ public class ReminderService {
         reminderRepository.markSent(reminderId, Instant.now());
     }
 
+    /** Returns failed work to PENDING until maxAttempts is reached, then records terminal FAILED status. */
     @Transactional
     public void markFailed(Long reminderId) {
-        reminderRepository.markFailed(reminderId);
+        reminderRepository.markFailed(reminderId, maxAttempts);
     }
 
     private JobApplication findOwnedApplication(String email, Long applicationId) {

@@ -30,6 +30,7 @@ public class Reminder {
     @Column(name = "remind_at", nullable = false)
     private Instant remindAt;
 
+    @Column(length = 500)
     private String message;
 
     @Enumerated(EnumType.STRING)
@@ -38,6 +39,12 @@ public class Reminder {
 
     @Column(name = "sent_at")
     private Instant sentAt;
+
+    @Column(name = "attempt_count", nullable = false)
+    private int attemptCount;
+
+    @Column(name = "processing_started_at")
+    private Instant processingStartedAt;
 
     public Long getId() {
         return id;
@@ -81,5 +88,21 @@ public class Reminder {
 
     public void setSentAt(Instant sentAt) {
         this.sentAt = sentAt;
+    }
+
+    public int getAttemptCount() {
+        return attemptCount;
+    }
+
+    public void setAttemptCount(int attemptCount) {
+        this.attemptCount = attemptCount;
+    }
+
+    public Instant getProcessingStartedAt() {
+        return processingStartedAt;
+    }
+
+    public void setProcessingStartedAt(Instant processingStartedAt) {
+        this.processingStartedAt = processingStartedAt;
     }
 }

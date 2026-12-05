@@ -13,9 +13,8 @@ import java.time.Instant;
 import java.util.Date;
 
 /**
- * Issues and validates our own JWTs (HMAC-SHA256). Single access token,
- * no refresh token — see DESIGN.md §7 for the fuller access+refresh design;
- * simplified deliberately for a personal project (M1 decision).
+ * Issues and validates HMAC-SHA256 JWTs. This project uses a single access
+ * token without a refresh-token flow.
  */
 @Service
 public class JwtService {

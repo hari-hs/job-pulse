@@ -40,6 +40,7 @@ public class JobApplicationService {
             String email,
             ApplicationStatus status,
             String company,
+            String query,
             LocalDate dateFrom,
             LocalDate dateTo,
             Pageable pageable
@@ -52,6 +53,9 @@ public class JobApplicationService {
         }
         if (company != null && !company.isBlank()) {
             spec = spec.and(JobApplicationSpecifications.companyContains(company));
+        }
+        if (query != null && !query.isBlank()) {
+            spec = spec.and(JobApplicationSpecifications.textSearch(query.trim()));
         }
         if (dateFrom != null) {
             spec = spec.and(JobApplicationSpecifications.appliedOnOrAfter(dateFrom));
@@ -101,6 +105,9 @@ public class JobApplicationService {
     @Transactional
     public JobApplicationResponse changeStatus(String email, Long id, StatusChangeRequest request) {
         JobApplication application = findOwned(email, id);
+        if (application.getStatus() == request.status()) {
+            return toResponse(application);
+        }
         application.setStatus(request.status());
         JobApplication saved = jobApplicationRepository.save(application);
         recordHistory(saved, request.status(), request.note());

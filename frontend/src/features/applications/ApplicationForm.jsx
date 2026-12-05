@@ -24,6 +24,10 @@ export default function ApplicationForm({ initial, onSave, onCancel }) {
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
+    if (!form.companyName.trim() || !form.jobTitle.trim()) {
+      setError('Company and job title are required.')
+      return
+    }
     setSubmitting(true)
     try {
       await onSave({ ...form, appliedDate: form.appliedDate || null })
@@ -40,15 +44,15 @@ export default function ApplicationForm({ initial, onSave, onCancel }) {
 
         <label>
           Company *
-          <input value={form.companyName} onChange={(e) => update('companyName', e.target.value)} required />
+          <input value={form.companyName} onChange={(e) => update('companyName', e.target.value)} maxLength={255} required />
         </label>
         <label>
           Job title *
-          <input value={form.jobTitle} onChange={(e) => update('jobTitle', e.target.value)} required />
+          <input value={form.jobTitle} onChange={(e) => update('jobTitle', e.target.value)} maxLength={255} required />
         </label>
         <label>
           Job URL
-          <input value={form.jobUrl || ''} onChange={(e) => update('jobUrl', e.target.value)} />
+          <input value={form.jobUrl || ''} onChange={(e) => update('jobUrl', e.target.value)} maxLength={2048} />
         </label>
         {!initial && (
           <label>
@@ -72,11 +76,11 @@ export default function ApplicationForm({ initial, onSave, onCancel }) {
         </label>
         <label>
           Location
-          <input value={form.location || ''} onChange={(e) => update('location', e.target.value)} />
+          <input value={form.location || ''} onChange={(e) => update('location', e.target.value)} maxLength={255} />
         </label>
         <label>
           Source
-          <input value={form.source || ''} onChange={(e) => update('source', e.target.value)} />
+          <input value={form.source || ''} onChange={(e) => update('source', e.target.value)} maxLength={255} />
         </label>
         <label>
           Notes
