@@ -8,15 +8,14 @@ JobPulse helps candidates organize applications, track progress, review status h
 
 ## Screenshots
 
-Screenshots will be stored in `docs/screenshots/`. Add the images using the filenames below, then uncomment the corresponding image lines.
+### Dashboard
+![JobPulse dashboard](docs/screenshots/dashboard.png)
 
-| Dashboard | Applications |
-| --- | --- |
-| <!-- ![JobPulse dashboard](docs/screenshots/dashboard.png) --> **Add:** `docs/screenshots/dashboard.png` | <!-- ![Applications list](docs/screenshots/applications.png) --> **Add:** `docs/screenshots/applications.png` |
+### Applications
+![Applications list](docs/screenshots/applications.png)
 
-| Reminder workflow |
-| --- |
-| <!-- ![Reminder workflow](docs/screenshots/reminders.png) --> **Add:** `docs/screenshots/reminders.png` |
+### Reminder workflow
+![Reminder workflow](docs/screenshots/reminders.png)
 
 ## What it does
 
