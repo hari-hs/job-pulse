@@ -17,6 +17,3 @@
 .vscode/
 *.iml
 .claude/
-
-# Internal working notes -- not part of the public project
-docs/
